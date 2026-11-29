@@ -1170,14 +1170,18 @@ export function ReAgentProvider({
     (providerId: string, modelId: string) => {
       const instance = agentRef.current;
       const active = latestRef.current;
-      if (instance !== null && active !== null) {
-        const model = getModel(providerId, modelId, prefix);
-        if (model !== undefined) {
-          instance.state.model = model;
-        }
+      const model = getModel(providerId, modelId, prefix);
+      if (instance !== null && model !== undefined) {
+        instance.state.model = model;
+      }
+      // Persist the choice even when no agent is built yet (e.g. a host provider
+      // that is still locked). Otherwise the picker would appear frozen: the
+      // selected model lives on the session, and `buildForSession` rebuilds the
+      // agent with it on the first send.
+      if (active !== null) {
         const next = { ...active, providerId, modelId };
         latestRef.current = next;
-        void persistSession(next, instance.state.messages);
+        void persistSession(next, instance?.state.messages ?? active.messages);
       }
       updateConfig({ model: { providerId, modelId } });
     },
