@@ -22,7 +22,7 @@ pnpm add @liyu1981/reagent
 ```
 
 Peer dependencies (install alongside if the app doesn't already have them):
-`@earendil-works/pi-agent-core@0.84.2`, `@earendil-works/pi-ai@0.84.2`,
+`@earendil-works/pi-agent-core@1.3.0`, `@earendil-works/pi-ai@1.3.0`,
 `react@^19.2.0`, `react-dom@^19.2.0`.
 
 ReAgent is **client-only**. Render it from a browser entry point (Vite, a
@@ -86,6 +86,10 @@ in `localStorage` and go straight to the provider.
 | `extraTools` | `AgentTool<any>[]` | `[]` | Raw tools (e.g. MCP). |
 | `extraDescriptors` | `AgentToolDescriptor[]` | `[]` | Registry tools shown in the Tools panel. |
 | `messages` / `translate` | copy overrides / translator | English | i18n. |
+| `files` | `ReAgentFilesConfig \| null` | `null` | Opt-in durable attachments (store, accept, max bytes). |
+| `providerFilter` | `{ enabled?: string[]; disabled?: string[] }` | — | Which providers are registered. |
+| `hostProviders` | `ReAgentHostProvider[]` | `[]` | Host-injected providers with their own setup UI. |
+| `beforeAgentCall` | `ReAgentCallGate` | — | Pre-send gate that can stop a call. |
 | `storagePrefix` | `string` | `'agent'` | Namespace all persisted state. |
 
 ## 5. Two agents on one page
@@ -160,7 +164,7 @@ config store also works outside React via `getAgentConfig` /
 - **Height:** `<ReAgent>` is `h-full`; constrain an ancestor, not the component.
 - **Tailwind scope:** if `@source` is wrong, styles silently go missing. It is
   relative to the CSS file that contains it.
-- **Providers:** pi-ai's full built-in provider set is registered; only providers
+- **Providers:** ReAgent registers only the providers verified for browser use (plus custom cloud providers); only providers
   whose connection was verified with `testConnection()` contribute models.
 - **First run:** with no verified model the header shows a hint — that is normal
   until a key is added in Settings → Model.

@@ -35,6 +35,12 @@ and `pi-ai`; your keys and conversations stay on the device.
   ReAgent detects them and hands them to the model automatically.
 - **Host-injectable providers.** Register your own LLM provider with a custom
   setup UI; connection details stay in memory only.
+- **Artifact store & attachments.** Opt-in OPFS-backed artifact tools and durable
+  attachments via `getArtifactTools` / `createOpfsFiles`.
+- **Pre-send call gate.** `beforeAgentCall` can stop a call before it streams,
+  with host-rendered UI explaining why.
+- **Key retention & custom providers.** API keys self-expire after a configurable
+  window; add OpenAI/Anthropic-compatible endpoints on top of the built-ins.
 - **Composable and headless.** Use the styled preset, or compose
   `ReAgentProvider` with the exported UI parts and hooks.
 - **Themeable.** Tailwind v4 utilities with zero-specificity design tokens.
@@ -115,6 +121,9 @@ Every host integration is optional.
 | `renderMarkdown` | `ComponentType<{ content; theme? }>` | plain `<pre>` | Render messages. |
 | `uploadFile` | `(file: File) => Promise<string>` | — | Persist a file, return markdown. |
 | `files` | `ReAgentFilesConfig \| null` | `null` | Opt-in durable attachments with preview/download (e.g. `createOpfsFileStore`). |
+| `providerFilter` | `{ enabled?: string[]; disabled?: string[] }` | — | Which providers are registered. |
+| `hostProviders` | `ReAgentHostProvider[]` | `[]` | Host-injected providers with their own setup UI. |
+| `beforeAgentCall` | `ReAgentCallGate` | — | Pre-send gate that can stop a call. |
 | `notify` | `(message, level?) => void` | no-op | Success/error notifications. |
 | `messages` / `translate` | copy overrides / translator | English | i18n. |
 | `extraTools` | `AgentTool<any>[]` | `[]` | Raw tools (e.g. MCP). |

@@ -15,7 +15,10 @@
 - [Quick start](https://liyu1981.github.io/reagent/docs/quick-start): render the preset and configure a model.
 - [Styling](https://liyu1981.github.io/reagent/docs/styling): `@source`, design tokens and surfaces.
 - [Theming](https://liyu1981.github.io/reagent/docs/theming): dark mode, the `theme` prop, i18n overrides.
-- [Host integrations](https://liyu1981.github.io/reagent/docs/host-integrations): markdown, custom tools, uploads, editor bridge.
+- [Host integrations](https://liyu1981.github.io/reagent/docs/host-integrations): markdown, custom tools, uploads, editor bridge, call gate.
+- [Host providers](https://liyu1981.github.io/reagent/docs/host-providers): inject your own provider with a custom setup UI.
+- [Browser support & cloud providers](https://liyu1981.github.io/reagent/docs/browser-support): which providers work from the browser, and the test bench.
+- [WebMCP](https://liyu1981.github.io/reagent/docs/webmcp): auto-detect and use tools the page exposes via `document.modelContext`.
 - [Models & providers](https://liyu1981.github.io/reagent/docs/models): every pi-ai provider, credentials, verification.
 - [Tools & skills](https://liyu1981.github.io/reagent/docs/tools-and-skills): descriptors, the skill loader, MCP.
 - [Sessions & persistence](https://liyu1981.github.io/reagent/docs/sessions): the conversation tree and IndexedDB.
@@ -29,7 +32,7 @@
 - [src/index.ts](https://github.com/liyu1981/reagent/blob/main/src/index.ts): public API barrel.
 - [styles.css](https://github.com/liyu1981/reagent/blob/main/styles.css): Tailwind tokens and glass surfaces.
 - [docs/](https://github.com/liyu1981/reagent/tree/main/docs): the documentation markdown.
-- [site/src/demos/](https://github.com/liyu1981/reagent/tree/main/site/src/demos): the two live demo sources.
+- [site/src/demos/](https://github.com/liyu1981/reagent/tree/main/site/src/demos): the five live demo sources.
 - [AGENTS.md](https://github.com/liyu1981/reagent/blob/main/AGENTS.md): repository conventions.
 
 ## Optional

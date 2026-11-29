@@ -62,14 +62,17 @@ Every part rendered inside the provider can call `useReAgent()`. If you use
 | `sessions`, `sessionTree`, `activeSession` | Conversation data. |
 | `createSession`, `forkSession`, `loadSession`, `renameSession`, `deleteSession` | Session actions. |
 | `changeModel`, `changeThinking` | Change the active model / thinking level. |
-| `status`, `streamingText`, `isThinking`, `toolCalls`, `error` | Run state. |
+| `status`, `streamingText`, `streamingThinking`, `isThinking`, `toolCalls`, `error` | Run state. |
+| `regenerate` | Re-run the selected message index. |
 | `input`, `setInput`, `attachments`, `addFiles`, `removeAttachment`, `uploading` | Composer state. |
 | `files` | Opt-in `ReAgentFilesConfig` (store, accept, max size — 25 MB default) or `null`. |
 | `selection`, `selectionExpanded`, `toggleSelectionExpanded`, `clearSelection`, `draft` | Selection / draft state. |
 | `expandedToolCalls`, `toggleToolCall` | Tool-call disclosure state. |
 | `send`, `stop` | Run the agent / abort it. |
 | `gating`, `callBlock`, `clearCallBlock` | Host `beforeAgentCall` gate state: a check is running, why the last call was stopped (plus its host UI), and how to dismiss it. See [Gating agent calls](./host-integrations#gating-agent-calls). |
-| `view`, `setView`, `exaKeyPrompt`, `setExaKeyPrompt`, `saveExaKey` | Navigation & prompts. |
+| `view`, `setView`, `exaKeyPrompt`, `setExaKeyPrompt`, `saveExaKey` | Navigation (`chat` / `settings` / `sessions` / `artifacts`) & prompts. |
+| `hostProviders` | Host-injected providers and their in-memory config. |
+| `webmcp` | `{ available, toolCount, tools }` — page tools exposed via `document.modelContext`. |
 | `toolLabels`, `tools` | Tool registry metadata. |
 | `artifacts` | The installed artifact tools plus their namespace and OPFS root, or `null` when `getArtifactTools` was not passed. |
 | `t`, `language`, `theme`, `notify`, `renderMarkdown` | Host integrations passed down. |

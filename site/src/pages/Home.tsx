@@ -44,7 +44,7 @@ const FEATURES = [
   },
   {
     title: 'Any provider',
-    body: 'OpenAI, Anthropic, OpenRouter, DeepSeek, Groq and any OpenAI-compatible endpoint such as Ollama or LM Studio.',
+    body: 'Browser-verified OpenRouter plus any OpenAI-compatible endpoint such as Ollama or LM Studio, plus custom cloud providers and host-injected providers.',
   },
   {
     title: 'Composable & headless',

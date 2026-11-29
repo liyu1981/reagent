@@ -58,7 +58,7 @@ src/                    the library (published as @liyu1981/reagent)
 styles.css              Tailwind entry + design tokens + glass classes
 docs/                   documentation markdown (source of truth for the site)
 site/                   Vite demo + documentation site (GitHub Pages)
-  src/demos/            the two live demos (also shown as source via ?raw)
+  src/demos/            the five live demos (also shown as source via ?raw)
   src/pages/            Home, Demos, Docs
   src/components/       Layout, Markdown, CodeBlock, AgentPlayground, icons
   src/docs.ts           imports docs/*.md with ?raw and structures them
@@ -162,7 +162,7 @@ async check that may stop a call with a message and host UI
   leading `# H1` happens in `site/src/pages/Docs.tsx`.
 - The site is a Vite + React 19 + `HashRouter` app (hash routing avoids GitHub
   Pages SPA 404s). `base` is `/reagent/` for builds.
-- Two demos live in `site/src/demos/` (`VanillaDemo`, `BatteriesDemo`). The
+- Five demos live in `site/src/demos/` (`VanillaDemo`, `BatteriesDemo`, `ArtifactsDemo`, `WebMcpDemo`, `HostProviderDemo`). The
   Demos page renders each live **and** shows its file verbatim via
   `import …tsx?raw`, so keep those files self-contained and readable. Demo
   switching applies config before mount and resets conversations on the next

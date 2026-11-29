@@ -23,8 +23,8 @@ npm install @earendil-works/pi-agent-core @earendil-works/pi-ai react react-dom
 
 | Peer | Version |
 | ---- | ------- |
-| `@earendil-works/pi-agent-core` | `0.84.2` |
-| `@earendil-works/pi-ai` | `0.84.2` |
+| `@earendil-works/pi-agent-core` | `1.3.0` |
+| `@earendil-works/pi-ai` | `1.3.0` |
 | `react` | `^19.2.0` |
 | `react-dom` | `^19.2.0` |
 
