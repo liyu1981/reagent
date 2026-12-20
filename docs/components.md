@@ -23,7 +23,7 @@ import { ReAgent, type ReAgentProps } from '@liyu1981/reagent';
 | `messages` | `Partial<Record<string, string>>` | — | Copy overrides. |
 | `translate` | `ReAgentTranslate` | — | Full translator (wins over `messages`). |
 | `notify` | `ReAgentNotify` | no-op | Success/error notification sink. |
-| `renderMarkdown` | `ReAgentMarkdown` | plain `<pre>` | Renders assistant/user markdown. |
+| `renderMarkdown` | `ReAgentMarkdown` | plain `<pre>` | Renders assistant/user markdown; opt-in built-in via [`@liyu1981/reagent/markdown`](./host-integrations#markdown-rendering). |
 | `uploadFile` | `(file: File) => Promise<string>` | — | Persist a non-vision file; return markdown to insert. |
 | `files` | `ReAgentFilesConfig \| null` | `null` | Opt-in durable attachments: file store, accepted types and size limit (default 25 MB). |
 | `extraTools` | `AgentTool<any>[]` | `[]` | Raw agent tools merged into the run (e.g. MCP). |

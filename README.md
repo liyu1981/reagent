@@ -118,7 +118,7 @@ Every host integration is optional.
 | `surface` | `'glass' \| 'solid'` | `'glass'` | Panel styling. |
 | `theme` | `'light' \| 'dark'` | `'light'` | Theme for markdown/rendering. |
 | `language` | `string` | `'en'` | Answer language and default copy. |
-| `renderMarkdown` | `ComponentType<{ content; theme? }>` | plain `<pre>` | Render messages. |
+| `renderMarkdown` | `ComponentType<{ content; theme? }>` | plain `<pre>` | Render messages; opt-in built-in markdown via `@liyu1981/reagent/markdown`. |
 | `uploadFile` | `(file: File) => Promise<string>` | — | Persist a file, return markdown. |
 | `files` | `ReAgentFilesConfig \| null` | `null` | Opt-in durable attachments with preview/download (e.g. `createOpfsFileStore`). |
 | `providerFilter` | `{ enabled?: string[]; disabled?: string[] }` | — | Which providers are registered. |

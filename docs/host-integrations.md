@@ -6,7 +6,63 @@ app is an optional prop or an exported function.
 ## Markdown rendering
 
 Assistant and user messages contain markdown. By default ReAgent renders it in a
-plain `<pre>`. Pass `renderMarkdown` to use your renderer:
+plain `<pre>` — the main entry has no markdown dependency.
+
+### Built-in renderer (`@liyu1981/reagent/markdown`)
+
+An opt-in subpath export ships a built-in renderer (react-markdown + GFM: tables,
+strikethrough, task lists). It costs nothing for hosts that don't import it; it
+requires installing `react-markdown` and `remark-gfm` (optional peer deps):
+
+```bash
+npm install react-markdown remark-gfm
+```
+
+```tsx
+import { createMarkdown } from '@liyu1981/reagent/markdown';
+
+<ReAgent renderMarkdown={createMarkdown()} />;
+```
+
+### Customizing element rendering
+
+Override individual elements with `components` — a shallow merge over the
+built-in defaults, so anything you don't touch keeps the built-in look. The
+built-in default for `a` opens `http(s)`/`mailto` links in a new tab; spread
+`BUILTIN_MARKDOWN_COMPONENTS` to keep that while customizing:
+
+```tsx
+import {
+  BUILTIN_MARKDOWN_COMPONENTS,
+  createMarkdown,
+  type MarkdownComponents,
+} from '@liyu1981/reagent/markdown';
+import { Link } from 'react-router-dom';
+
+const components: MarkdownComponents = {
+  ...BUILTIN_MARKDOWN_COMPONENTS,
+  a: ({ href, children }) =>
+    href?.startsWith('/') ? (
+      <Link to={href}>{children}</Link>
+    ) : (
+      <a href={href} target="_blank" rel="noreferrer">
+        {children}
+      </a>
+    ),
+};
+
+const renderMarkdown = createMarkdown({ components });
+
+<ReAgent renderMarkdown={renderMarkdown} />;
+```
+
+`MarkdownProps` (`content`, `theme`, `components`) is also exported if you'd
+rather render `<Markdown … />` inline.
+
+### Fully custom renderer
+
+`renderMarkdown` wins over everything — pass any component to take over
+completely:
 
 ```tsx
 import ReactMarkdown from 'react-markdown';

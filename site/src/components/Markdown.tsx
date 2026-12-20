@@ -2,6 +2,7 @@ import { createElement, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import { Link, useLocation } from 'react-router-dom';
 import remarkGfm from 'remark-gfm';
+import { createMarkdown } from '@liyu1981/reagent/markdown';
 
 import { cn } from '../lib/cn';
 import { highlightCode } from '../lib/highlight';
@@ -122,22 +123,5 @@ export function Markdown({ content, className }: { content: string; className?: 
   );
 }
 
-/** Adapter matching ReAgent's `renderMarkdown` prop. */
-export function AgentMarkdown({
-  content,
-  theme,
-}: {
-  content: string;
-  theme?: 'light' | 'dark';
-}) {
-  return (
-    <Markdown
-      content={content}
-      className={cn(
-        'prose-sm',
-        theme === 'dark' ? 'prose-invert' : 'prose-slate',
-        'prose-p:my-2 prose-pre:my-2 prose-ul:my-2 prose-ol:my-2 prose-headings:mt-3 prose-headings:mb-1.5',
-      )}
-    />
-  );
-}
+/** Adapter matching ReAgent's `renderMarkdown` prop: the library's built-in renderer. */
+export const AgentMarkdown = createMarkdown();
