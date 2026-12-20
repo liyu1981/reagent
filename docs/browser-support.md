@@ -32,6 +32,7 @@ allows browser (CORS) requests.
 | OpenCode Zen (`opencode`) | ❌ Not supported | Tested; CORS-blocked. |
 | OpenCode Go (`opencode-go`) | ❌ Not supported | Tested; CORS-blocked. |
 | Vercel AI Gateway (`vercel-ai-gateway`) | ❌ Not supported | Tested; CORS-blocked. |
+| NVIDIA NIM (`nvidia`) | ❌ Not supported | Tested; no CORS headers on `integrate.api.nvidia.com`, so browser requests are blocked. |
 | Amazon Bedrock (`amazon-bedrock`) | ❓ To be tested | |
 | Ant Ling (`ant-ling`) | ❓ To be tested | |
 | Anthropic (`anthropic`) | ❓ To be tested | |
@@ -51,7 +52,6 @@ allows browser (CORS) requests.
 | Mistral (`mistral`) | ❓ To be tested | |
 | Moonshot AI (`moonshotai`) | ❓ To be tested | |
 | Moonshot AI CN (`moonshotai-cn`) | ❓ To be tested | |
-| NVIDIA (`nvidia`) | ❓ To be tested | |
 | OpenAI (`openai`) | ❓ To be tested | |
 | OpenAI Codex legacy (`openai-codex`) | ❓ To be tested | OAuth-only. |
 | Qwen Token Plan (`qwen-token-plan`) | ❓ To be tested | |

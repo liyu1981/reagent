@@ -654,6 +654,7 @@ export function setProviderEnabled(
  * - `minimax`     — preflight rejects the headers the Anthropic client sends.
  * - `minimax-cn`  — same as `minimax`.
  * - `vercel-ai-gateway`, `opencode`, `opencode-go` — tested, CORS-blocked.
+ * - `nvidia`           — tested; no CORS headers on `integrate.api.nvidia.com`.
  *
  * `openrouter` is the only provider verified to work from the browser so far.
  */
