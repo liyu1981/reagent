@@ -167,14 +167,13 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
         )}
       </div>
       <div className="flex flex-col gap-1">
-        <RegenerateButton index={index} label={t("agent.regenerateMessage")} />
+        <RegenerateButton index={index} label={t('agent.regenerateMessage')} />
         <CopyButton text={text} label={t('agent.copyMessage')} />
         <BranchButton onClick={branchFromHere} label={t('agent.sessionBranchFromHere')} />
       </div>
     </div>
   );
 }
-
 
 function RegenerateButton({ index, label }: { index: number; label: string }) {
   const { regenerate } = useReAgent();

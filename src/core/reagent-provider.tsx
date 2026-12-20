@@ -795,11 +795,21 @@ export function ReAgentProvider({
       for (let i = index - 1; i >= 0; i--) {
         const msg = sessionNow.messages[i];
         if (msg?.role === 'user') {
-          prompt = typeof msg.content === 'string' ? msg.content : msg.content.filter((b: any) => b.type === 'text').map((b: any) => b.text).join('\n');
+          prompt =
+            typeof msg.content === 'string'
+              ? msg.content
+              : msg.content
+                  .filter((b: any) => b.type === 'text')
+                  .map((b: any) => b.text)
+                  .join('\n');
           break;
         }
       }
-      const truncated = { ...sessionNow, messages: sessionNow.messages.slice(0, index), updatedAt: Date.now() };
+      const truncated = {
+        ...sessionNow,
+        messages: sessionNow.messages.slice(0, index),
+        updatedAt: Date.now(),
+      };
       await saveSession(truncated, prefix);
       setSessions(prev => prev.map(s => (s.id === truncated.id ? truncated : s)));
       latestRef.current = truncated;
