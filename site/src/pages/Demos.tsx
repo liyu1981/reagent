@@ -5,6 +5,7 @@ import { CodeBlock } from '../components/CodeBlock';
 import { BatteriesDemo, prepareBatteriesDemo } from '../demos/BatteriesDemo';
 import { ArtifactsDemo, prepareArtifactsDemo } from '../demos/ArtifactsDemo';
 import { HostProviderDemo } from '../demos/HostProviderDemo';
+import { MarkdownDemo, prepareMarkdownDemo } from '../demos/MarkdownDemo';
 import { VanillaDemo } from '../demos/VanillaDemo';
 import { WebMcpDemo } from '../demos/WebMcpDemo';
 import {
@@ -19,6 +20,7 @@ import type { SiteTheme } from '../lib/theme';
 import batteriesSource from '../demos/BatteriesDemo.tsx?raw';
 import artifactsSource from '../demos/ArtifactsDemo.tsx?raw';
 import hostSource from '../demos/HostProviderDemo.tsx?raw';
+import markdownSource from '../demos/MarkdownDemo.tsx?raw';
 import vanillaSource from '../demos/VanillaDemo.tsx?raw';
 import webmcpSource from '../demos/WebMcpDemo.tsx?raw';
 
@@ -41,6 +43,12 @@ const TABS: { id: DemoMode; label: string; blurb: string }[] = [
     label: 'Artifacts · Attachments',
     blurb:
       'A fake in-page LLM that really calls the OPFS tools. Attach a text file and ask it to read the file, ask it to write a note, or browse the namespace in Settings.',
+  },
+  {
+    id: 'markdown',
+    label: 'Markdown',
+    blurb:
+      'The built-in @liyu1981/reagent/markdown renderer with a fake LLM, plus a components override that adds copy buttons to code blocks. Ask for a “table”, a “checklist” or some “code”.',
   },
   {
     id: 'webmcp',
@@ -68,6 +76,9 @@ function applyDemo(mode: DemoMode): void {
   } else if (mode === 'artifacts') {
     resetToVanilla();
     prepareArtifactsDemo();
+  } else if (mode === 'markdown') {
+    resetToVanilla();
+    prepareMarkdownDemo();
   } else {
     resetToVanilla();
   }
@@ -106,6 +117,7 @@ export function Demos({ theme }: { theme: SiteTheme }) {
     vanilla: vanillaSource,
     batteries: batteriesSource,
     artifacts: artifactsSource,
+    markdown: markdownSource,
     webmcp: webmcpSource,
     host: hostSource,
   };
@@ -113,6 +125,7 @@ export function Demos({ theme }: { theme: SiteTheme }) {
     vanilla: VanillaDemo,
     batteries: BatteriesDemo,
     artifacts: ArtifactsDemo,
+    markdown: MarkdownDemo,
     webmcp: WebMcpDemo,
     host: HostProviderDemo,
   };

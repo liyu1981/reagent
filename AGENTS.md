@@ -162,7 +162,7 @@ async check that may stop a call with a message and host UI
   leading `# H1` happens in `site/src/pages/Docs.tsx`.
 - The site is a Vite + React 19 + `HashRouter` app (hash routing avoids GitHub
   Pages SPA 404s). `base` is `/reagent/` for builds.
-- Five demos live in `site/src/demos/` (`VanillaDemo`, `BatteriesDemo`, `ArtifactsDemo`, `WebMcpDemo`, `HostProviderDemo`). The
+- Six demos live in `site/src/demos/` (`VanillaDemo`, `BatteriesDemo`, `ArtifactsDemo`, `MarkdownDemo`, `WebMcpDemo`, `HostProviderDemo`). The
   Demos page renders each live **and** shows its file verbatim via
   `import …tsx?raw`, so keep those files self-contained and readable. Demo
   switching applies config before mount and resets conversations on the next
