@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReAgent } from '../core/hooks';
 import { useTranslation } from '../core/i18n';
 import { cn } from '../lib/utils';
-import { ReAgentMessage, ReAgentToolChip } from './reagent-message';
+import { groupToolCalls, ReAgentMessage, ReAgentToolGroup } from './reagent-message';
 
 export interface ReAgentMessageListProps extends ComponentProps<'div'> {
   renderMessage?: (message: AgentMessage, index: number) => ReactNode;
@@ -17,17 +17,8 @@ export function ReAgentMessageList({
   ...props
 }: ReAgentMessageListProps) {
   const { t } = useTranslation();
-  const {
-    activeSession,
-    models,
-    streamingText,
-    streamingThinking,
-    isThinking,
-    toolCalls,
-    error,
-    expandedToolCalls,
-    toggleToolCall,
-  } = useReAgent();
+  const { activeSession, models, streamingText, streamingThinking, isThinking, toolCalls, error } =
+    useReAgent();
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const [thinkingExpanded, setThinkingExpanded] = useState(false);
@@ -42,6 +33,21 @@ export function ReAgentMessageList({
     }
     return map;
   }, [messages]);
+
+  const toolCallItems = useMemo(() => {
+    return toolCalls.map(chip => ({
+      id: chip.id,
+      label: chip.label,
+      status: chip.status,
+      args: chip.args,
+      resultText:
+        chip.result !== undefined
+          ? typeof chip.result === 'string'
+            ? chip.result
+            : JSON.stringify(chip.result, null, 2)
+          : undefined,
+    }));
+  }, [toolCalls]);
 
   useEffect(() => {
     const element = scrollRef.current;
@@ -114,16 +120,8 @@ export function ReAgentMessageList({
 
       {toolCalls.length > 0 && (
         <div className="flex flex-col gap-1.5">
-          {toolCalls.map(chip => (
-            <ReAgentToolChip
-              key={chip.id}
-              label={chip.label}
-              status={chip.status}
-              args={chip.args}
-              result={chip.result}
-              expanded={expandedToolCalls.has(chip.id)}
-              onToggle={() => toggleToolCall(chip.id)}
-            />
+          {groupToolCalls(toolCallItems).map(group => (
+            <ReAgentToolGroup key={group.label} label={group.label} items={group.items} />
           ))}
         </div>
       )}

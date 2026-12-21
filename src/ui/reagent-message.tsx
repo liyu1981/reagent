@@ -1,7 +1,17 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
 import type { ToolCall } from '@earendil-works/pi-ai';
-import { Bot, ChevronDown, Copy, GitBranch, RotateCcw, Sparkles, X } from 'lucide-react';
-import { useState } from 'react';
+import {
+  Bot,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  GitBranch,
+  RotateCcw,
+  Sparkles,
+  X,
+} from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import { getMessageFiles } from '../core/attachments';
 import { useReAgent } from '../core/hooks';
 import { useMarkdown, useResolvedTheme, useToast, useTranslation } from '../core/i18n';
@@ -59,8 +69,7 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
   const { t } = useTranslation();
   const resolvedTheme = useResolvedTheme();
   const Markdown = useMarkdown() ?? DefaultMarkdown;
-  const { activeSession, forkSession, toolLabels, expandedToolCalls, toggleToolCall } =
-    useReAgent();
+  const { activeSession, forkSession, toolLabels } = useReAgent();
 
   const branchFromHere = () => {
     if (activeSession !== null) {
@@ -127,6 +136,27 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
   const calledTools = toolCallBlocks(message);
   const reasoning = messageThinking(message);
   const files = getMessageFiles(message);
+
+  /** Group repeated calls to the same tool into one carousel group. */
+  const toolCallGroups = useMemo(() => {
+    const items: ReAgentToolGroupItem[] = calledTools.map(call => {
+      const result = toolResults?.get(call.id);
+      return {
+        id: call.id,
+        label: toolLabels.get(call.name) ?? call.name,
+        status: 'done',
+        args: call.arguments,
+        resultText:
+          result?.role === 'toolResult'
+            ? result.content
+                .map(block => (block.type === 'text' ? block.text : '[image]'))
+                .join('\n')
+            : undefined,
+        isError: result?.role === 'toolResult' ? result.isError : undefined,
+      };
+    });
+    return groupToolCalls(items);
+  }, [calledTools, toolResults, toolLabels]);
   if (text === '' && calledTools.length === 0 && reasoning === '' && files.length === 0) {
     return null;
   }
@@ -143,15 +173,8 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
             <Markdown content={text} theme={resolvedTheme} />
           </div>
         )}
-        {calledTools.map(call => (
-          <ReAgentToolCall
-            key={call.id}
-            call={call}
-            result={toolResults?.get(call.id)}
-            label={toolLabels.get(call.name) ?? call.name}
-            expanded={expandedToolCalls.has(call.id)}
-            onToggle={() => toggleToolCall(call.id)}
-          />
+        {toolCallGroups.map(group => (
+          <ReAgentToolGroup key={group.label} label={group.label} items={group.items} />
         ))}
         {files.length > 0 && (
           <div className="flex flex-col gap-1.5">
@@ -302,6 +325,125 @@ export function ReAgentToolCall({ call, result, label, expanded, onToggle }: ReA
                 .join('\n')}
             </pre>
           </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** A single tool call (or result) within a carousel group. */
+export interface ReAgentToolGroupItem {
+  id: string;
+  label: string;
+  status: 'running' | 'done' | 'error';
+  args?: Record<string, unknown>;
+  resultText?: string;
+  isError?: boolean;
+}
+
+/** Group repeated calls to the same tool, preserving first-seen label order. */
+export function groupToolCalls(
+  items: ReAgentToolGroupItem[],
+): { label: string; items: ReAgentToolGroupItem[] }[] {
+  const groups = new Map<string, ReAgentToolGroupItem[]>();
+  const order: string[] = [];
+  for (const item of items) {
+    if (!groups.has(item.label)) {
+      groups.set(item.label, []);
+      order.push(item.label);
+    }
+    groups.get(item.label)!.push(item);
+  }
+  return order.map(label => ({ label, items: groups.get(label)! }));
+}
+
+/** One button per tool, expanded into a carousel of its calls (latest first). */
+export function ReAgentToolGroup({
+  label,
+  items,
+}: {
+  label: string;
+  items: ReAgentToolGroupItem[];
+}) {
+  const { t } = useTranslation();
+  const total = items.length;
+  const [expanded, setExpanded] = useState(false);
+  // Start on the latest call (chronological page == total), and jump back to it
+  // whenever a new call arrives while streaming.
+  const [page, setPage] = useState(() => total);
+  useEffect(() => {
+    setPage(total);
+  }, [total]);
+  const current = items[page - 1]!;
+
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setExpanded(prev => !prev)}
+        aria-expanded={expanded}
+        className="flex items-center gap-1 rounded-lg border border-border/40 px-2 py-1 text-xs font-normal cursor-pointer hover:bg-muted/40"
+      >
+        <Sparkles className="size-3" />
+        <span>{t('agent.usedTool', { tool: label })}</span>
+        {total > 1 && (
+          <span className="text-muted-foreground">
+            {page} / {total}
+          </span>
+        )}
+        <ChevronDown
+          className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {expanded && total > 0 && (
+        <div className="mt-1 space-y-1 rounded-lg border border-border/40 bg-muted/30 p-2 text-xs">
+          <div className="flex items-center justify-between gap-1">
+            <div className="flex items-center gap-1.5">
+              {current.status === 'running' && <Sparkles className="size-3 animate-pulse" />}
+              {current.status === 'error' && <X className="size-3 text-destructive" />}
+              <span className="text-muted-foreground">
+                {page} / {total}
+              </span>
+            </div>
+            <div className="flex gap-1">
+              <button
+                type="button"
+                onClick={() => setPage(p => Math.max(1, p - 1))}
+                disabled={page === 1}
+                aria-label="Previous call"
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <ChevronLeft className="size-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setPage(p => Math.min(total, p + 1))}
+                disabled={page === total}
+                aria-label="Next call"
+                className="rounded-md p-1 text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
+              >
+                <ChevronRight className="size-3" />
+              </button>
+            </div>
+          </div>
+          {current.args !== undefined && (
+            <div>
+              <span className="font-medium text-muted-foreground">{t('agent.toolArgs')}:</span>
+              <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
+                {JSON.stringify(current.args, null, 2)}
+              </pre>
+            </div>
+          )}
+          {current.resultText !== undefined && (
+            <div>
+              <span className="font-medium text-muted-foreground">
+                {current.isError ? t('agent.toolError') : t('agent.toolResult')}:
+              </span>
+              <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
+                {current.resultText}
+              </pre>
+            </div>
+          )}
         </div>
       )}
     </div>
