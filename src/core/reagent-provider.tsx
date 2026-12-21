@@ -871,7 +871,9 @@ export function ReAgentProvider({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      await refreshModels(prefix).catch(() => undefined);
+      // Refresh models in the background: a hanging provider probe (e.g. an
+      // unreachable Ollama endpoint) must never block conversation restore.
+      void refreshModels(prefix).catch(() => undefined);
       const all = await listSessions(prefix);
       if (cancelled) {
         return;
@@ -934,6 +936,23 @@ export function ReAgentProvider({
       creatingSessionRef.current = false;
     });
   }, [config.activeSessionId, models, createSession]);
+
+  // A restored session whose model registered late (the model refresh settled
+  // after the initial load) still needs its agent built so the transcript
+  // renders and the user can continue the conversation.
+  useEffect(() => {
+    if (!sessionsReadyRef.current || models.length === 0) {
+      return;
+    }
+    const session = latestRef.current;
+    if (session === null || agentRef.current !== null) {
+      return;
+    }
+    if (config.activeSessionId === null) {
+      return;
+    }
+    void buildForSession(session);
+  }, [models, buildForSession]);
 
   // A clamped selection always opens a fresh root session.
   useEffect(() => {
