@@ -7,10 +7,12 @@ import {
   ChevronRight,
   Copy,
   GitBranch,
+  Loader2,
   RotateCcw,
   Sparkles,
   X,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import { getMessageFiles } from '../core/attachments';
 import { useReAgent } from '../core/hooks';
@@ -47,15 +49,19 @@ function toolCallBlocks(message: AgentMessage): ToolCall[] {
   return message.content.filter((block): block is ToolCall => block.type === 'toolCall');
 }
 
-/** The assistant's reasoning blocks, joined. */
-export function messageThinking(message: AgentMessage): string {
+/** The assistant's reasoning blocks, one entry per thinking block. */
+export function messageThinkingBlocks(message: AgentMessage): string[] {
   if (message.role !== 'assistant') {
-    return '';
+    return [];
   }
   return message.content
     .filter((block): block is { type: 'thinking'; thinking: string } => block.type === 'thinking')
-    .map(block => block.thinking)
-    .join('\n\n');
+    .map(block => block.thinking);
+}
+
+/** The assistant's reasoning blocks, joined. */
+export function messageThinking(message: AgentMessage): string {
+  return messageThinkingBlocks(message).join('\n\n');
 }
 
 export interface ReAgentMessageProps {
@@ -134,30 +140,35 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
 
   const text = messageText(message);
   const calledTools = toolCallBlocks(message);
-  const reasoning = messageThinking(message);
+  const thinkingBlocks = messageThinkingBlocks(message);
   const files = getMessageFiles(message);
 
-  /** Group repeated calls to the same tool into one carousel group. */
-  const toolCallGroups = useMemo(() => {
-    const items: ReAgentToolGroupItem[] = calledTools.map(call => {
-      const result = toolResults?.get(call.id);
-      return {
-        id: call.id,
-        label: toolLabels.get(call.name) ?? call.name,
-        status: 'done',
-        args: call.arguments,
-        resultText:
-          result?.role === 'toolResult'
-            ? result.content
-                .map(block => (block.type === 'text' ? block.text : '[image]'))
-                .join('\n')
-            : undefined,
-        isError: result?.role === 'toolResult' ? result.isError : undefined,
-      };
-    });
-    return groupToolCalls(items);
-  }, [calledTools, toolResults, toolLabels]);
-  if (text === '' && calledTools.length === 0 && reasoning === '' && files.length === 0) {
+  const toolActivities = useMemo<ReAgentActivityTool[]>(
+    () =>
+      calledTools.map(call => {
+        const result = toolResults?.get(call.id);
+        return {
+          id: call.id,
+          label: toolLabels.get(call.name) ?? call.name,
+          status: 'done',
+          args: call.arguments,
+          resultText:
+            result?.role === 'toolResult'
+              ? result.content
+                  .map(block => (block.type === 'text' ? block.text : '[image]'))
+                  .join('\n')
+              : undefined,
+          isError: result?.role === 'toolResult' ? result.isError : undefined,
+        };
+      }),
+    [calledTools, toolResults, toolLabels],
+  );
+  if (
+    text === '' &&
+    calledTools.length === 0 &&
+    thinkingBlocks.length === 0 &&
+    files.length === 0
+  ) {
     return null;
   }
 
@@ -167,15 +178,12 @@ export function ReAgentMessage({ message, index, toolResults, className }: ReAge
         <Bot className="size-3.5 text-muted-foreground" />
       </div>
       <div className="min-w-0 max-w-[88%] space-y-1.5">
-        {reasoning !== '' && <ReAgentThinking content={reasoning} />}
+        <ReAgentActivityGroup thinking={thinkingBlocks} tools={toolActivities} />
         {text !== '' && (
           <div className="glass-control-opaque rounded-2xl px-3 py-2">
             <Markdown content={text} theme={resolvedTheme} />
           </div>
         )}
-        {toolCallGroups.map(group => (
-          <ReAgentToolGroup key={group.label} label={group.label} items={group.items} />
-        ))}
         {files.length > 0 && (
           <div className="flex flex-col gap-1.5">
             {files.map((file, fileIndex) => (
@@ -242,31 +250,6 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-/** Collapsible disclosure for an assistant message's reasoning. */
-export function ReAgentThinking({ content, className }: { content: string; className?: string }) {
-  const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <div className={cn('space-y-1', className)}>
-      <button
-        type="button"
-        onClick={() => setExpanded(prev => !prev)}
-        aria-expanded={expanded}
-        className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-xs text-muted-foreground transition hover:text-foreground"
-      >
-        <Sparkles className="size-3" />
-        {expanded ? t('agent.hideThinking') : t('agent.showThinking')}
-        <ChevronDown className={cn('size-3 transition-transform', expanded && 'rotate-180')} />
-      </button>
-      {expanded && (
-        <pre className="thin-scrollbar max-h-64 overflow-y-auto whitespace-pre-wrap rounded-xl border border-border/40 bg-muted/30 px-3 py-2 font-sans text-xs leading-relaxed text-muted-foreground">
-          {content}
-        </pre>
-      )}
-    </div>
-  );
-}
-
 function BranchButton({ onClick, label }: { onClick: () => void; label: string }) {
   return (
     <button
@@ -281,58 +264,8 @@ function BranchButton({ onClick, label }: { onClick: () => void; label: string }
   );
 }
 
-interface ReAgentToolCallProps {
-  call: ToolCall;
-  result?: AgentMessage;
-  label: string;
-  expanded: boolean;
-  onToggle: () => void;
-}
-
-export function ReAgentToolCall({ call, result, label, expanded, onToggle }: ReAgentToolCallProps) {
-  const { t } = useTranslation();
-  const hasDetails = result !== undefined;
-  return (
-    <div>
-      <button
-        type="button"
-        onClick={hasDetails ? onToggle : undefined}
-        className={`flex items-center gap-1 rounded-lg border border-border/40 px-2 py-1 text-xs font-normal ${hasDetails ? 'cursor-pointer hover:bg-muted/40' : ''}`}
-      >
-        <Sparkles className="size-3" />
-        <span>{t('agent.usedTool', { tool: label })}</span>
-        {hasDetails && (
-          <ChevronDown
-            className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
-          />
-        )}
-      </button>
-      {expanded && hasDetails && result !== undefined && result.role === 'toolResult' && (
-        <div className="mt-1 space-y-1 rounded-lg border border-border/40 bg-muted/30 p-2 text-xs">
-          <div>
-            <span className="font-medium text-muted-foreground">{t('agent.toolArgs')}:</span>
-            <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-              {JSON.stringify(call.arguments, null, 2)}
-            </pre>
-          </div>
-          <div>
-            <span className="font-medium text-muted-foreground">
-              {result.isError ? t('agent.toolError') : t('agent.toolResult')}:
-            </span>
-            <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-              {result.content
-                .map(block => (block.type === 'text' ? block.text : '[image]'))
-                .join('\n')}
-            </pre>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** A single tool call (or result) within a carousel group. */
-export interface ReAgentToolGroupItem {
+/** One tool call (request grouped with its response) in the activity panel. */
+export interface ReAgentActivityTool {
   id: string;
   label: string;
   status: 'running' | 'done' | 'error';
@@ -341,167 +274,203 @@ export interface ReAgentToolGroupItem {
   isError?: boolean;
 }
 
-/** Group repeated calls to the same tool, preserving first-seen label order. */
-export function groupToolCalls(
-  items: ReAgentToolGroupItem[],
-): { label: string; items: ReAgentToolGroupItem[] }[] {
-  const groups = new Map<string, ReAgentToolGroupItem[]>();
-  const order: string[] = [];
-  for (const item of items) {
-    if (!groups.has(item.label)) {
-      groups.set(item.label, []);
-      order.push(item.label);
-    }
-    groups.get(item.label)!.push(item);
-  }
-  return order.map(label => ({ label, items: groups.get(label)! }));
-}
+type ActivityTab = 'thinking' | 'tools';
 
-/** One button per tool, expanded into a carousel of its calls (latest first). */
-export function ReAgentToolGroup({
-  label,
-  items,
+/**
+ * One collapsed indicator aggregating an assistant message's reasoning steps
+ * and tool calls. Expanding it reveals a tabbed, paginated view: each tab
+ * pages through its entries (a thinking block, or one tool call's request and
+ * response). It stays in the transcript after the final answer, collapsed.
+ */
+export function ReAgentActivityGroup({
+  thinking = [],
+  tools = [],
+  streaming = false,
+  className,
 }: {
-  label: string;
-  items: ReAgentToolGroupItem[];
+  thinking?: string[];
+  tools?: ReAgentActivityTool[];
+  streaming?: boolean;
+  className?: string;
 }) {
   const { t } = useTranslation();
-  const total = items.length;
   const [expanded, setExpanded] = useState(false);
-  // Start on the latest call (chronological page == total), and jump back to it
-  // whenever a new call arrives while streaming.
-  const [page, setPage] = useState(() => total);
+  const [tab, setTab] = useState<ActivityTab>(thinking.length > 0 ? 'thinking' : 'tools');
+  const [thinkingPage, setThinkingPage] = useState(() => thinking.length);
+  const [toolPage, setToolPage] = useState(() => tools.length);
+
+  // Follow the newest block / call while streaming.
   useEffect(() => {
-    setPage(total);
-  }, [total]);
-  const current = items[page - 1]!;
+    setThinkingPage(thinking.length);
+  }, [thinking.length]);
+  useEffect(() => {
+    setToolPage(tools.length);
+  }, [tools.length]);
+
+  const thinkingTotal = thinking.length;
+  const toolsTotal = tools.length;
+  if (thinkingTotal === 0 && toolsTotal === 0) {
+    return null;
+  }
+
+  const thinkingIndex = Math.min(Math.max(1, thinkingPage), Math.max(1, thinkingTotal));
+  const toolIndex = Math.min(Math.max(1, toolPage), Math.max(1, toolsTotal));
+  const activeTab: ActivityTab =
+    (tab === 'thinking' && thinkingTotal === 0) || (tab === 'tools' && toolsTotal === 0)
+      ? tab === 'thinking'
+        ? 'tools'
+        : 'thinking'
+      : tab;
+  const activePage = activeTab === 'thinking' ? thinkingIndex : toolIndex;
+  const activeTotal = activeTab === 'thinking' ? thinkingTotal : toolsTotal;
+  const step = (delta: number) => {
+    if (activeTab === 'thinking') {
+      setThinkingPage(p => Math.min(Math.max(1, p + delta), thinkingTotal));
+    } else {
+      setToolPage(p => Math.min(Math.max(1, p + delta), toolsTotal));
+    }
+  };
+  const currentTool = activeTab === 'tools' ? tools[toolIndex - 1] : undefined;
 
   return (
-    <div>
+    <div className={cn('space-y-1', className)}>
       <button
         type="button"
         onClick={() => setExpanded(prev => !prev)}
         aria-expanded={expanded}
-        className="flex items-center gap-1 rounded-lg border border-border/40 px-2 py-1 text-xs font-normal cursor-pointer hover:bg-muted/40"
+        className="flex items-center gap-1.5 rounded-lg px-1 py-0.5 text-xs text-muted-foreground transition hover:text-foreground"
       >
-        <Sparkles className="size-3" />
-        <span>{t('agent.usedTool', { tool: label })}</span>
-        {total > 1 && (
-          <span className="text-muted-foreground">
-            {page} / {total}
+        {streaming ? <Loader2 className="size-3 animate-spin" /> : <Sparkles className="size-3" />}
+        {thinkingTotal > 0 && (
+          <span>
+            {t('agent.activityThinking')} {thinkingIndex}/{thinkingTotal}
           </span>
         )}
-        <ChevronDown
-          className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
-        />
+        {thinkingTotal > 0 && toolsTotal > 0 && <span aria-hidden>·</span>}
+        {toolsTotal > 0 && (
+          <span>
+            {t('agent.activityToolCalls')} {toolIndex}/{toolsTotal}
+          </span>
+        )}
+        <ChevronDown className={cn('size-3 transition-transform', expanded && 'rotate-180')} />
       </button>
-      {expanded && total > 0 && (
-        <div className="mt-1 space-y-1 rounded-lg border border-border/40 bg-muted/30 p-2 text-xs">
-          <div className="flex items-center justify-between gap-1">
-            <div className="flex items-center gap-1.5">
-              {current.status === 'running' && <Sparkles className="size-3 animate-pulse" />}
-              {current.status === 'error' && <X className="size-3 text-destructive" />}
-              <span className="text-muted-foreground">
-                {page} / {total}
-              </span>
-            </div>
+      {expanded && (
+        <div className="rounded-lg border border-border/40 bg-muted/30 text-xs">
+          <div className="flex items-center gap-1 border-b border-border/40 px-1.5 pt-1">
+            <ActivityTabButton
+              active={activeTab === 'thinking'}
+              disabled={thinkingTotal === 0}
+              onClick={() => setTab('thinking')}
+            >
+              {t('agent.activityThinking')}
+            </ActivityTabButton>
+            <ActivityTabButton
+              active={activeTab === 'tools'}
+              disabled={toolsTotal === 0}
+              onClick={() => setTab('tools')}
+            >
+              {t('agent.activityToolCalls')}
+            </ActivityTabButton>
+          </div>
+          <div className="flex items-center justify-between gap-2 px-2 py-1">
+            <span className="text-muted-foreground">
+              {activePage} of {activeTotal}
+            </span>
             <div className="flex gap-1">
               <button
                 type="button"
-                onClick={() => setPage(p => Math.max(1, p - 1))}
-                disabled={page === 1}
-                aria-label="Previous call"
+                onClick={() => step(-1)}
+                disabled={activePage === 1}
+                aria-label="Previous"
                 className="rounded-md p-1 text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="size-3" />
               </button>
               <button
                 type="button"
-                onClick={() => setPage(p => Math.min(total, p + 1))}
-                disabled={page === total}
-                aria-label="Next call"
+                onClick={() => step(1)}
+                disabled={activePage === activeTotal}
+                aria-label="Next"
                 className="rounded-md p-1 text-muted-foreground hover:bg-muted disabled:opacity-30 disabled:cursor-not-allowed"
               >
                 <ChevronRight className="size-3" />
               </button>
             </div>
           </div>
-          {current.args !== undefined && (
-            <div>
-              <span className="font-medium text-muted-foreground">{t('agent.toolArgs')}:</span>
-              <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-                {JSON.stringify(current.args, null, 2)}
+          <div className="px-2 pb-2">
+            {activeTab === 'thinking' && thinkingTotal > 0 && (
+              <pre className="thin-scrollbar max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md bg-muted/40 px-2 py-1.5 font-sans leading-relaxed text-muted-foreground">
+                {thinking[thinkingIndex - 1]}
               </pre>
-            </div>
-          )}
-          {current.resultText !== undefined && (
-            <div>
-              <span className="font-medium text-muted-foreground">
-                {current.isError ? t('agent.toolError') : t('agent.toolResult')}:
-              </span>
-              <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-                {current.resultText}
-              </pre>
-            </div>
-          )}
+            )}
+            {activeTab === 'tools' && currentTool !== undefined && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  {currentTool.status === 'running' && (
+                    <Loader2 className="size-3 animate-spin text-muted-foreground" />
+                  )}
+                  {currentTool.status === 'error' && <X className="size-3 text-destructive" />}
+                  <span className="font-medium">{currentTool.label}</span>
+                </div>
+                {currentTool.args !== undefined && (
+                  <div>
+                    <span className="font-medium text-muted-foreground">
+                      {t('agent.activityRequest')}:
+                    </span>
+                    <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-foreground/80">
+                      {JSON.stringify(currentTool.args, null, 2)}
+                    </pre>
+                  </div>
+                )}
+                {currentTool.resultText !== undefined && (
+                  <div>
+                    <span
+                      className={cn(
+                        'font-medium',
+                        currentTool.isError ? 'text-destructive' : 'text-muted-foreground',
+                      )}
+                    >
+                      {currentTool.isError ? t('agent.toolError') : t('agent.activityResponse')}:
+                    </span>
+                    <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mono text-foreground/80">
+                      {currentTool.resultText}
+                    </pre>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
   );
 }
 
-export function ReAgentToolChip({
-  label,
-  status,
-  args,
-  result,
-  expanded,
-  onToggle,
+function ActivityTabButton({
+  active,
+  disabled,
+  onClick,
+  children,
 }: {
-  label: string;
-  status: 'running' | 'done' | 'error';
-  args?: Record<string, unknown>;
-  result?: unknown;
-  expanded: boolean;
-  onToggle: () => void;
+  active: boolean;
+  disabled: boolean;
+  onClick: () => void;
+  children: ReactNode;
 }) {
-  const { t } = useTranslation();
-  const hasDetails = args !== undefined;
   return (
-    <div>
-      <button
-        type="button"
-        onClick={hasDetails ? onToggle : undefined}
-        className={`flex items-center gap-1 rounded-lg border border-border/40 bg-muted/40 px-2 py-1 text-xs ${hasDetails ? 'cursor-pointer hover:bg-muted/60' : ''}`}
-      >
-        {status === 'running' && <Sparkles className="size-3 animate-pulse" />}
-        {status === 'done' && <Sparkles className="size-3" />}
-        {status === 'error' && <X className="size-3 text-destructive" />}
-        <span>{label}</span>
-        {hasDetails && (
-          <ChevronDown
-            className={`size-3 shrink-0 text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`}
-          />
-        )}
-      </button>
-      {expanded && hasDetails && (
-        <div className="mt-1 space-y-1 rounded-lg border border-border/40 bg-muted/30 p-2 text-xs">
-          <div>
-            <span className="font-medium text-muted-foreground">{t('agent.toolArgs')}:</span>
-            <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-              {JSON.stringify(args, null, 2)}
-            </pre>
-          </div>
-          {result !== undefined && (
-            <div>
-              <span className="font-medium text-muted-foreground">{t('agent.toolResult')}:</span>
-              <pre className="mt-0.5 max-h-40 overflow-auto whitespace-pre-wrap break-all font-mans text-foreground/80">
-                {typeof result === 'string' ? result : JSON.stringify(result, null, 2)}
-              </pre>
-            </div>
-          )}
-        </div>
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        'rounded-t-md px-2 py-1 transition',
+        active ? 'bg-muted/60 text-foreground' : 'text-muted-foreground hover:text-foreground',
+        disabled && 'cursor-not-allowed opacity-40 hover:text-muted-foreground',
       )}
-    </div>
+    >
+      {children}
+    </button>
   );
 }

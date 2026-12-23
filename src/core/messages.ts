@@ -17,6 +17,10 @@ export type ReAgentTheme = 'light' | 'dark';
 
 export const DEFAULT_MESSAGES: ReAgentMessages = {
   'agent.active': 'Active',
+  'agent.activityRequest': 'request',
+  'agent.activityResponse': 'response',
+  'agent.activityThinking': 'Thinking',
+  'agent.activityToolCalls': 'Tool calls',
   'agent.apiKeyPlaceholder': 'Enter API key…',
   'agent.callBlocked': 'This message was not sent.',
   'agent.chatPlaceholder': 'Ask the agent…',
@@ -178,8 +182,6 @@ export const DEFAULT_MESSAGES: ReAgentMessages = {
   'agent.systemPrompt':
     "You are a helpful AI assistant embedded in a web application. Answer the user's questions clearly and concisely, and use the tools available to you when they help. If a request is ambiguous, ask a brief clarifying question instead of guessing. Answer in {{language}}.",
   'agent.tagReasoning': 'reasoning',
-  'agent.showThinking': 'Show reasoning',
-  'agent.hideThinking': 'Hide reasoning',
   'agent.tagVision': 'vision',
   'agent.testConnection': 'Test',
   'agent.testCorsFailed':
@@ -188,14 +190,11 @@ export const DEFAULT_MESSAGES: ReAgentMessages = {
   'agent.testNoModel': 'No model available for this provider.',
   'agent.testNotConfigured': 'No API key configured for this provider.',
   'agent.testing': 'Testing connection…',
-  'agent.thinking': 'Thinking…',
   'agent.thinkingLevelField': 'Thinking level',
   'agent.title': 'Agent',
   'agent.togglePanel': 'Toggle agent panel',
-  'agent.toolArgs': 'Arguments',
   'agent.toolDone': 'Done',
   'agent.toolError': 'Failed',
-  'agent.toolResult': 'Result',
   'agent.toolsDisabledHint': 'Switch a tool off to hide it from the model.',
   'agent.toolsGroup.content': 'Content',
   'agent.toolsGroup.editor': 'Editor',
@@ -209,7 +208,6 @@ export const DEFAULT_MESSAGES: ReAgentMessages = {
   'agent.uploadImageUnsupported':
     'This model cannot read images — the image was uploaded as an asset instead.',
   'agent.uploading': 'Uploading…',
-  'agent.usedTool': 'Used {{tool}}',
   'agent.verified': 'Verified',
   'agent.webmcpBadge': 'page tool',
   'agent.webmcpDescription':

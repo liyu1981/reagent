@@ -132,16 +132,27 @@ function sseResponse(chunks: unknown[]): Response {
   });
 }
 
-function textResponse(text: string): Response {
+/** A streamed `reasoning_content` delta, which pi-ai turns into a thinking block. */
+function reasoningChunk(text: string): unknown {
+  return completionChunk({ role: 'assistant', reasoning_content: text }, null);
+}
+
+function textResponse(text: string, thinking?: string): Response {
   return sseResponse([
+    ...(thinking !== undefined ? [reasoningChunk(thinking)] : []),
     completionChunk({ role: 'assistant', content: text }, null),
     completionChunk({}, 'stop'),
   ]);
 }
 
-function toolResponse(name: string, args: Record<string, unknown>): Response {
+function toolResponse(
+  name: string,
+  args: Record<string, unknown>,
+  thinking?: string,
+): Response {
   callCounter += 1;
   return sseResponse([
+    ...(thinking !== undefined ? [reasoningChunk(thinking)] : []),
     completionChunk(
       {
         role: 'assistant',
@@ -197,38 +208,54 @@ const fakeFetch: FetchFunction = async (input, init) => {
 
   if (toolResults === 0) {
     if (tools.has('artifact_write') && /\b(write|create|save|note)\b/i.test(userText)) {
-      return toolResponse('artifact_write', {
-        path: 'fake-llm-note.md',
-        content: 'This note was written by the fake LLM through the OPFS artifact tools.',
-      });
+      return toolResponse(
+        'artifact_write',
+        {
+          path: 'fake-llm-note.md',
+          content: 'This note was written by the fake LLM through the OPFS artifact tools.',
+        },
+        'The user wants a note saved. I will call artifact_write with a path and some content.',
+      );
     }
     if (tools.has('artifact_list')) {
-      return toolResponse('artifact_list', {});
+      return toolResponse(
+        'artifact_list',
+        {},
+        'Let me check what already lives in the artifacts namespace before answering.',
+      );
     }
     return textResponse(
       'This is a fake LLM. Install the artifact tools to let it list and read files.',
+      'No artifact tools are installed, so there is nothing to call — I will just explain.',
     );
   }
 
   if (lastToolName === 'artifact_list' && path !== undefined && tools.has('artifact_read')) {
-    return toolResponse('artifact_read', { path });
+    return toolResponse(
+      'artifact_read',
+      { path },
+      'The user attached a file. I will read it with artifact_read so I can quote it.',
+    );
   }
 
   const result = lastToolResult(currentTurn);
   if (lastToolName === 'artifact_write') {
     return textResponse(
       'I wrote `fake-llm-note.md` through the artifact tools. Click the eye icon on the attachment below to preview it, or open **Settings → Artifacts → Browse artifacts** to see it.\n\nThe fake model did this without calling a real LLM.',
+      'artifact_write succeeded. I will tell the user how to preview the note.',
     );
   }
   if (lastToolName === 'artifact_read') {
     const excerpt = result.length > 1500 ? `${result.slice(0, 1500)}…` : result;
     return textResponse(
       `I read the attached file \`${path ?? 'file'}\` with \`artifact_read\`:\n\n\`\`\`\n${excerpt}\n\`\`\`\n\nThis response came from the fake LLM, not a real model.`,
+      'artifact_read returned the file contents. I will quote an excerpt back to the user.',
     );
   }
   const excerpt = result.length > 1500 ? `${result.slice(0, 1500)}…` : result;
   return textResponse(
     `I used \`${lastToolName ?? 'the artifact tool'}\`. Result:\n\n\`\`\`\n${excerpt}\n\`\`\`\n\nThis response came from the fake LLM, not a real model.`,
+    'The tool call finished. I will report its result in my answer.',
   );
 };
 
@@ -245,7 +272,7 @@ function FakeSetup() {
       <p className="font-medium">Fake Artifacts LLM</p>
       <p className="text-xs text-muted-foreground">
         This provider is an in-page mock. It speaks the OpenAI chat protocol, calls the real OPFS
-        artifact tools, and never contacts a model server.
+        artifact tools, streams fake reasoning, and never contacts a model server.
       </p>
     </div>
   );
@@ -317,7 +344,9 @@ export function ArtifactsDemo({ theme, surface = 'glass', notify }: DemoProps) {
         <SuggestedPrompt />
         <p className="mt-1.5">
           Or attach a text file and ask the fake model to read it. The fake model really calls{' '}
-          <code>artifact_list</code>, <code>artifact_read</code> and <code>artifact_write</code>.
+          <code>artifact_list</code>, <code>artifact_read</code> and <code>artifact_write</code>,
+          and streams fake reasoning — expand the “Thinking / Tool calls” panel above an answer to
+          page through each step.
         </p>
       </div>
       <div className="min-h-0 flex-1">

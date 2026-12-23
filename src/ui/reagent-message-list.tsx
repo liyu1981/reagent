@@ -1,11 +1,11 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
-import { Bot, ChevronDown, Loader2 } from 'lucide-react';
+import { Bot } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useReAgent } from '../core/hooks';
 import { useTranslation } from '../core/i18n';
 import { cn } from '../lib/utils';
-import { groupToolCalls, ReAgentMessage, ReAgentToolGroup } from './reagent-message';
+import { ReAgentActivityGroup, ReAgentMessage } from './reagent-message';
 
 export interface ReAgentMessageListProps extends ComponentProps<'div'> {
   renderMessage?: (message: AgentMessage, index: number) => ReactNode;
@@ -21,7 +21,6 @@ export function ReAgentMessageList({
     useReAgent();
 
   const scrollRef = useRef<HTMLDivElement>(null);
-  const [thinkingExpanded, setThinkingExpanded] = useState(false);
   const messages = activeSession?.messages ?? [];
 
   const toolResults = useMemo(() => {
@@ -56,6 +55,10 @@ export function ReAgentMessageList({
     }
   }, [messages, streamingText, toolCalls]);
 
+  const activityThinking =
+    isThinking && streamingText === '' && streamingThinking !== '' ? [streamingThinking] : [];
+  const activityStreaming = isThinking || toolCallItems.some(chip => chip.status === 'running');
+
   return (
     <div
       ref={scrollRef}
@@ -85,26 +88,12 @@ export function ReAgentMessageList({
         ),
       )}
 
-      {isThinking && streamingText === '' && (
-        <div className="space-y-1">
-          <button
-            type="button"
-            onClick={() => setThinkingExpanded(prev => !prev)}
-            aria-expanded={thinkingExpanded}
-            className="flex items-center gap-1.5 px-1 text-xs text-muted-foreground transition hover:text-foreground"
-          >
-            <Loader2 className="size-3 animate-spin" />
-            {t('agent.thinking')}
-            <ChevronDown
-              className={cn('size-3 transition-transform', thinkingExpanded && 'rotate-180')}
-            />
-          </button>
-          {thinkingExpanded && streamingThinking !== '' && (
-            <pre className="thin-scrollbar max-h-48 overflow-y-auto whitespace-pre-wrap rounded-xl border border-border/40 bg-muted/40 px-3 py-2 font-sans text-xs leading-relaxed text-muted-foreground">
-              {streamingThinking}
-            </pre>
-          )}
-        </div>
+      {(activityThinking.length > 0 || toolCallItems.length > 0) && (
+        <ReAgentActivityGroup
+          thinking={activityThinking}
+          tools={toolCallItems}
+          streaming={activityStreaming}
+        />
       )}
 
       {streamingText !== '' && (
@@ -115,14 +104,6 @@ export function ReAgentMessageList({
           <div className="min-w-0 max-w-[88%] rounded-2xl border border-border/40 bg-muted/40 px-3 py-2">
             <pre className="whitespace-pre-wrap font-sans text-sm">{streamingText}</pre>
           </div>
-        </div>
-      )}
-
-      {toolCalls.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          {groupToolCalls(toolCallItems).map(group => (
-            <ReAgentToolGroup key={group.label} label={group.label} items={group.items} />
-          ))}
         </div>
       )}
 
