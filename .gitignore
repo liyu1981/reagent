@@ -23,3 +23,9 @@ site/.vite/
 # Editor swap files
 *.swp
 *.swo
+
+# atrain local state
+/.atrain/
+*.db-wal
+*.db-shm
+
