@@ -319,7 +319,11 @@ export const EDITOR_TOOLS: AgentToolDescriptor[] = [
     }),
     execute: async (_id, args) => {
       const ed = requireEditor(ctx.editor);
-      ed.setContent((args as { content_md: string }).content_md);
+      const content = (args as { content_md: string }).content_md;
+      if (content.trim() === '') {
+        throw new Error('content_md is empty — empty input is not accepted.');
+      }
+      ed.setContent(content);
       return textBlocks('Replaced the content section in the editor (not yet saved).');
     },
   })),
@@ -353,7 +357,11 @@ export const EDITOR_TOOLS: AgentToolDescriptor[] = [
     }),
     execute: async (_id, args) => {
       const ed = requireEditor(ctx.editor);
-      ed.updateSelection((args as { content_md: string }).content_md);
+      const content = (args as { content_md: string }).content_md;
+      if (content.trim() === '') {
+        throw new Error('content_md is empty — empty input is not accepted.');
+      }
+      ed.updateSelection(content);
       return textBlocks('Replaced the selection in the editor (not yet saved).');
     },
   })),
