@@ -11,7 +11,7 @@ import { ReAgent, type ReAgentProps } from '@liyu1981/reagent';
 
 | Prop | Type | Default | Description |
 | ---- | ---- | ------- | ----------- |
-| `draft` | `AgentDraft \| null` | `null` | The document the user is editing, injected into the system prompt and editor tools. |
+| `draft` | `AgentDraft \| null` | `null` | The document the user is editing, injected into the system prompt. |
 | `editor` | `EditorMutationBridge \| null` | `null` | Bridge that lets the agent stage edits into a live editor. |
 | `selection` | `string \| null` | `null` | Selected text to bring into the conversation. |
 | `onClearSelection` | `() => void` | — | Called when the user clears the selection chip. |

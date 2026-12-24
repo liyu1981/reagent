@@ -62,6 +62,7 @@
     "format:check": "biome ci src",
     "site:dev": "pnpm --filter @liyu1981/reagent-site dev",
     "site:build": "pnpm build && pnpm --filter @liyu1981/reagent-site build",
+    "prepare": "tsc -p tsconfig.build.json",
     "prepublishOnly": "pnpm build"
   },
   "peerDependencies": {

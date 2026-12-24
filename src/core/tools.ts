@@ -14,13 +14,6 @@ function textBlocks(...texts: string[]) {
   };
 }
 
-function requireEditor(editor: EditorMutationBridge | undefined): EditorMutationBridge {
-  if (editor === undefined) {
-    throw new Error('No editor is open — this tool requires the editor page.');
-  }
-  return editor;
-}
-
 /**
  * Resolve the browser's Origin Private File System root. This is the `<opfs>`
  * prefix every artifact namespace folder hangs off; the host never picks a
@@ -39,14 +32,13 @@ export async function getOpfsRoot(): Promise<FileSystemDirectoryHandle | null> {
 }
 
 interface ToolRequirements {
-  editor?: boolean;
   opfs?: boolean;
 }
 
 /**
  * Wrap a tool factory in a registry descriptor. The metadata (id/label/
  * description) is read from a probe build at module load; only the descriptor's
- * `build` ever runs against a real editor / filesystem.
+ * `build` ever runs against a real filesystem.
  */
 function defineTool<S extends TSchema>(
   group: AgentToolGroup,
@@ -60,7 +52,6 @@ function defineTool<S extends TSchema>(
     label: probe.label,
     description: probe.description,
     group,
-    requiresEditor: requires.editor,
     requiresOpfs: requires.opfs,
     namespace: (probe as AgentTool<S> & { namespace?: string }).namespace,
     build: factory as (ctx: AgentToolBuildContext) => AgentTool<any>,
@@ -287,136 +278,6 @@ export function getArtifactTools(id: string): AgentToolDescriptor[] {
 }
 
 /**
- * The editor tool set. These are only built (and only listed in the Tools
- * panel) when the host supplies an `EditorMutationBridge`, so a host without an
- * editor pays nothing. Content search, tags, web fetch and front-matter are
- * supplied by the host as injected descriptors.
- */
-export const EDITOR_TOOLS: AgentToolDescriptor[] = [
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'get_content',
-    label: 'Get content',
-    description:
-      "Return the current editor's markdown content (without the frontmatter section). Requires the editor page to be open.",
-    parameters: Type.Object({}),
-    execute: async () => {
-      const ed = requireEditor(ctx.editor);
-      const content = ed.getContent();
-      return textBlocks(content || '(empty)');
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'update_content',
-    label: 'Update content',
-    description:
-      'Stage a replacement for the FULL markdown body of the open editor (without the frontmatter section). Only use this when changing the whole document. If the user is revising a selected chunk, use update_selection instead — never update_content. The editor is NOT modified yet — the change is held and shown in the review dialog after you call save, where the user accepts, edits or rejects it.',
-    parameters: Type.Object({
-      content_md: Type.String({
-        description:
-          'New FULL markdown body (must NOT include frontmatter --- delimiters). Not a fragment.',
-      }),
-    }),
-    execute: async (_id, args) => {
-      const ed = requireEditor(ctx.editor);
-      const content = (args as { content_md: string }).content_md;
-      if (content.trim() === '') {
-        throw new Error('content_md is empty — empty input is not accepted.');
-      }
-      ed.setContent(content);
-      return textBlocks('Replaced the content section in the editor (not yet saved).');
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'get_selection',
-    label: 'Get selection',
-    description:
-      "Return the user's current editor selection as markdown, expanded to whole blocks. Returns 'No selection.' when nothing is selected. Requires the editor page to be open.",
-    parameters: Type.Object({}),
-    execute: async () => {
-      const ed = requireEditor(ctx.editor);
-      const selection = ed.getSelection();
-      if (selection === null) {
-        return textBlocks('No selection.');
-      }
-      return textBlocks(selection.markdown || '(empty selection)');
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'update_selection',
-    label: 'Update selection',
-    description:
-      "Stage a replacement for only the user's current editor selection (whole blocks) — the rest of the document is untouched. Always use this (never update_content) when the user's message starts with 'Revise the following selection' or otherwise targets a selected chunk. Pass ONLY the revised markdown for the selection. The editor is NOT modified until the user finishes the review dialog opened by save.",
-    parameters: Type.Object({
-      content_md: Type.String({
-        description:
-          'Full revised markdown for the selection (must NOT include frontmatter --- delimiters)',
-      }),
-    }),
-    execute: async (_id, args) => {
-      const ed = requireEditor(ctx.editor);
-      const content = (args as { content_md: string }).content_md;
-      if (content.trim() === '') {
-        throw new Error('content_md is empty — empty input is not accepted.');
-      }
-      ed.updateSelection(content);
-      return textBlocks('Replaced the selection in the editor (not yet saved).');
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'get_commit_note',
-    label: 'Get commit note',
-    description:
-      'Return the current value of the editor\'s "Commit Note" field. This text is used as the commit message when the user saves the page. Requires the editor page to be open.',
-    parameters: Type.Object({}),
-    execute: async () => {
-      const ed = requireEditor(ctx.editor);
-      const note = ed.getCommitNote();
-      return textBlocks(note || '(empty)');
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'set_commit_note',
-    label: 'Set commit note',
-    description:
-      'Set the editor\'s "Commit Note" field. This becomes the commit message recorded when the user saves the page. Keep it short and descriptive (e.g. "Fix typo in intro"). Mutates the editor UI only — the value is persisted when the user clicks Save. Use get_commit_note first to see the current value.',
-    parameters: Type.Object({
-      commit_note: Type.String({
-        description: 'Short commit message used for the next save',
-      }),
-    }),
-    execute: async (_id, args) => {
-      const ed = requireEditor(ctx.editor);
-      const note = (args as { commit_note: string }).commit_note.trim();
-      if (note === '') {
-        throw new Error('commit_note cannot be empty.');
-      }
-      ed.setCommitNote(note);
-      return textBlocks(`Set the commit note to: ${note}`);
-    },
-  })),
-
-  defineTool('editor', { editor: true }, ctx => ({
-    name: 'save',
-    label: 'Save draft',
-    description:
-      "Submit your staged content changes for the user's review. Opens the review dialog where the user decides which changes to keep; the editor is only updated after they finish the review, and nothing is persisted to the server (the user saves afterwards). Call this once after you finish editing.",
-    parameters: Type.Object({}),
-    execute: async () => {
-      const ed = requireEditor(ctx.editor);
-      ed.openReview();
-      return textBlocks(
-        'Changes submitted for review. The user will review the diff and save. You can consider this task complete.',
-      );
-    },
-  })),
-];
-
-/**
  * The on-demand skill loader. Advertised only when at least one skill is
  * enabled, so a skill-less agent has no dead tool in its toolbox.
  */
@@ -464,21 +325,16 @@ export function buildToolsFromDescriptors(
 }
 
 /**
- * Descriptors that are live for the current runtime: editor tools when an
- * editor is open, the skill loader when skills are enabled, plus every
- * host-injected descriptor.
+ * Descriptors that are live for the current runtime: the skill loader when
+ * skills are enabled, plus every host-injected descriptor (editor tools are
+ * host-defined and arrive via `extraDescriptors`).
  */
 export function activeToolDescriptors(options: {
-  editor?: EditorMutationBridge;
   extraDescriptors?: AgentToolDescriptor[];
   hasSkills?: boolean;
 }): AgentToolDescriptor[] {
-  const { editor, extraDescriptors = [], hasSkills = false } = options;
-  return [
-    ...(editor !== undefined ? EDITOR_TOOLS : []),
-    ...(hasSkills ? [SKILL_TOOL_DESCRIPTOR] : []),
-    ...extraDescriptors,
-  ];
+  const { extraDescriptors = [], hasSkills = false } = options;
+  return [...(hasSkills ? [SKILL_TOOL_DESCRIPTOR] : []), ...extraDescriptors];
 }
 
 /** The active descriptors plus any raw extra tools (e.g. MCP). */
@@ -493,7 +349,7 @@ export function buildAgentTools(options: BuildAgentToolsOptions = {}): AgentTool
   } = options;
   const hasSkills = enabledSkillDefinitions(getAgentConfig(prefix)).length > 0;
   return [
-    ...buildToolsFromDescriptors(activeToolDescriptors({ editor, extraDescriptors, hasSkills }), {
+    ...buildToolsFromDescriptors(activeToolDescriptors({ extraDescriptors, hasSkills }), {
       editor,
       opfs,
       disabledIds,
@@ -506,11 +362,7 @@ export function buildAgentTools(options: BuildAgentToolsOptions = {}): AgentTool
 /** Every descriptor the Tools panel should list for the current runtime. */
 export function listToolDescriptors(
   extraDescriptors: AgentToolDescriptor[] = [],
-  options: { hasEditor?: boolean; hasSkills?: boolean } = {},
+  options: { hasSkills?: boolean } = {},
 ): AgentToolDescriptor[] {
-  return [
-    ...(options.hasEditor === true ? EDITOR_TOOLS : []),
-    ...(options.hasSkills === true ? [SKILL_TOOL_DESCRIPTOR] : []),
-    ...extraDescriptors,
-  ];
+  return [...(options.hasSkills === true ? [SKILL_TOOL_DESCRIPTOR] : []), ...extraDescriptors];
 }

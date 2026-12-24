@@ -355,10 +355,14 @@ interface EditorMutationBridge {
 }
 ```
 
-The built-in editor tools (`get_content`, `update_content`, `get_selection`,
-`update_selection`, `get_commit_note`, `set_commit_note`, `save`) are only
-available while an editor is provided. Pass the open document as `draft` so the
-agent can reason about it.
+ReAgent does **not** ship editor tools — define them on the host as
+descriptors with `requiresEditor: true` (they are only built while an editor is
+provided) and pass them via `extraDescriptors`. Sifpress is a reference
+implementation: its `get_content` / `update_content` / `get_selection` /
+`update_selection` / `get_commit_note` / `set_commit_note` / `save` tools stage
+edits on the bridge, and the user reviews them via `openReview()` before
+anything persists. Pass the open document as `draft` so the agent can reason
+about it.
 
 ## Deploys and stale chunks
 

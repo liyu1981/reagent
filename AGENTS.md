@@ -41,6 +41,10 @@ pnpm site:build     # pnpm build && pnpm --filter @liyu1981/reagent-site build
   `dist/`, not the source.
 - `npm pack --dry-run` / `pnpm publish` runs the `prepublishOnly` hook, which
   rebuilds `dist/` before packing.
+- `prepare` also runs `tsc -p tsconfig.build.json`, so consumers that install
+  from GitHub (`github:liyu1981/reagent`) get a built `dist/` even though the
+  folder is gitignored — pnpm/npm run `prepare` after a git-dependency install
+  (the consumer must allow its build script, e.g. pnpm's `allowBuilds`).
 
 ## Project layout
 
@@ -107,10 +111,11 @@ site/                   Vite demo + documentation site (GitHub Pages)
   programmatic toggles (the docs site's provider test bench uses it).
 - **Defaults are intentionally empty.** A bare `<ReAgent />` has **no tools, no
   skills and no MCP servers**, and a generic system prompt:
-  - `tools.ts` — `EDITOR_TOOLS` are built *and listed* only when an
-    `EditorMutationBridge` is supplied; `SKILL_TOOL_DESCRIPTOR` (`use_skill`) is
-    added only when at least one skill is enabled. `extraDescriptors` /
-    `extraTools` are host additions.
+  - `tools.ts` — `SKILL_TOOL_DESCRIPTOR` (`use_skill`) is added only when at
+    least one skill is enabled. `extraDescriptors` / `extraTools` are host
+    additions; **editor tools are host-defined** (descriptors with
+    `requiresEditor: true` operating on the `EditorMutationBridge`) — the
+    package ships none. Sifpress is the reference implementation.
   - `skill-registry.ts` — `BUILTIN_SKILLS` is empty; skills are host-defined via
     `updateAgentConfig({ skills })` or the user's Settings → Skills.
   - `config.ts` — `DEFAULT_MCP_SERVERS` is empty; MCP is opt-in via
@@ -130,8 +135,9 @@ Everything app-specific is optional and lives on `<ReAgent>` /
 `messages`/`translate`, `extraTools`, `extraDescriptors`, `beforeAgentCall`,
 `draft`, `editor`, `selection`, `theme`, `language`, `surface`. See
 `docs/host-integrations.md`. `EditorMutationBridge` is the seam for hosts that
-let the agent edit an open document; without it there is no editor UI and no
-editor tools. `beforeAgentCall` (`core/call-gate.ts`) is the pre-send gate: an
+let the agent edit an open document; the host defines the editor tools itself
+(as `requiresEditor` descriptors), the package only carries the bridge and the
+guardrail prompt. `beforeAgentCall` (`core/call-gate.ts`) is the pre-send gate: an
 async check that may stop a call with a message and host UI
 (`ReAgentCallGateNotice`), leaving input and transcript untouched.
 
@@ -173,8 +179,10 @@ async check that may stop a call with a message and host UI
 - Package name `@liyu1981/reagent`; `exports` maps `.` → `dist/index.js`
   (+ types) and `./styles.css` → `styles.css`; `files` ships `dist`,
   `styles.css`, `README.md`, `LICENSE`.
-- `prepublishOnly` builds; `publishConfig.access` is `public`. Publish with
-  `pnpm publish --access public`.
+- `prepare` and `prepublishOnly` both build `dist/` (the latter for npm
+  publishing); `publishConfig.access` is `public`. Publish with
+  `pnpm publish --access public`. Consumers may also install straight from the
+  repo with `github:liyu1981/reagent` — `prepare` builds `dist/` for them.
 - The docs/demo site deploys via `.github/workflows/deploy-pages.yml` on push to
   `main` (build library → build site → upload `site/dist`). GitHub Pages must be
   set to **Source: GitHub Actions**.

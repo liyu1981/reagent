@@ -5,28 +5,13 @@
 ReAgent ships **no tools by default** — a bare `<ReAgent />` is just chat. Tools
 come from three places:
 
-1. **Editor tools** — built automatically when you pass an `editor`
-   `EditorMutationBridge` (see [Host integrations](./host-integrations)).
-2. **The skill loader** — added automatically when at least one skill is enabled.
-3. **Host descriptors and raw tools** — the `extraDescriptors` and `extraTools`
-   props.
-4. **Built-in artifact tools** — installable via `getArtifactTools`
+1. **The skill loader** — added automatically when at least one skill is enabled.
+2. **Host descriptors and raw tools** — the `extraDescriptors` and `extraTools`
+   props. Editor tools (reading/writing the document an `editor`
+   `EditorMutationBridge` exposes) belong here: ReAgent does not define them,
+   the host does — see [Host integrations](./host-integrations).
+3. **Built-in artifact tools** — installable via `getArtifactTools`
    (see [Artifact tools](#artifact-tools)).
-
-Editor tools, available only when an editor is supplied:
-
-| Tool | Purpose |
-| ---- | ------- |
-| `get_content` | Read the current document body. |
-| `update_content` | Stage a full-body replacement. |
-| `get_selection` | Read the current selection as markdown. |
-| `update_selection` | Stage a selection-only replacement. |
-| `get_commit_note` | Read the commit note. |
-| `set_commit_note` | Set the commit note. |
-| `save` | Submit staged changes for review. |
-
-Edits are **staged**, not applied: the user reviews them via `openReview()`
-before anything persists.
 
 ## Artifact tools
 
@@ -123,7 +108,6 @@ Utility functions:
 
 ```ts
 import {
-  EDITOR_TOOLS,
   activeToolDescriptors,
   buildAgentTools,
   buildToolsFromDescriptors,

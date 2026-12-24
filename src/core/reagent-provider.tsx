@@ -465,7 +465,6 @@ export function ReAgentProvider({
   const toolLabels = useMemo(() => {
     const map = new Map<string, string>();
     const descriptors = listToolDescriptors(extraDescriptorsRef.current ?? [], {
-      hasEditor: editorRef.current !== undefined && editorRef.current !== null,
       hasSkills: enabledSkillDefinitions(getAgentConfig(prefix)).length > 0,
     });
     for (const descriptor of descriptors) {
@@ -1329,7 +1328,6 @@ export function ReAgentProvider({
       setConfig: (next: ReAgentHostProviderConfig | null) => setHostConfig(provider.id, next),
     })),
     tools: listToolDescriptors(extraDescriptorsRef.current ?? [], {
-      hasEditor: editor !== undefined && editor !== null,
       hasSkills: enabledSkillDefinitions(getAgentConfig(prefix)).length > 0,
     }),
     artifacts,
